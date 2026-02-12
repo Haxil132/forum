@@ -1,0 +1,95 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="row">
+    <div class="col-md-4 mb-4">
+        <div class="card bg-black border-purple">
+            <div class="card-body text-center">
+                <img src="{{ profile_user.avatar }}" class="rounded-circle img-fluid mb-3" style="width: 150px; height: 150px; object-fit: cover;">
+                <h3 class="text-purple">{{ profile_user.username }}</h3>
+                <p>{{ profile_user.bio or 'Пользователь пока ничего не рассказал о себе.' }}</p>
+                {% if profile_user.profile_post %}
+                <hr class="border-purple">
+                <h5>Закреплённый пост</h5>
+                <p>{{ profile_user.profile_post }}</p>
+                {% endif %}
+                <hr class="border-purple">
+                <p>На форуме с {{ profile_user.created_at.strftime('%d.%m.%Y') }}</p>
+
+                {% if current_user.is_authenticated and current_user.id != profile_user.id %}
+                <div class="d-flex justify-content-around mt-3">
+                    <button class="btn btn-outline-purple profile-like" data-user-id="{{ profile_user.id }}" data-like="true">
+                        {% if profile_like and profile_like.is_like %}❤️{% else %}🤍{% endif %} Лайк
+                    </button>
+                    <button class="btn btn-outline-purple profile-like" data-user-id="{{ profile_user.id }}" data-like="false">
+                        {% if profile_like and profile_like.is_like == False %}👎{% else %}👍{% endif %} Дизлайк
+                    </button>
+                    <a href="{{ url_for('chat', username=profile_user.username) }}" class="btn btn-purple">Написать</a>
+                </div>
+                {% elif current_user.is_authenticated and current_user.id == profile_user.id %}
+                <a href="{{ url_for('edit_profile') }}" class="btn btn-purple mt-3">Редактировать профиль</a>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-8">
+        <h4 class="mb-3">Посты пользователя</h4>
+        {% for post in posts %}
+        <div class="card bg-black text-light mb-3 border-purple">
+            <div class="card-body">
+                <h5>{{ post.title }}</h5>
+                <p>{{ post.text }}</p>
+                {% if post.file_url %}
+                    {% if post.file_url.endswith(('.jpg', '.jpeg', '.png', '.gif')) %}
+                        <img src="{{ post.file_url }}" class="img-fluid" alt="attachment">
+                    {% endif %}
+                {% endif %}
+                <p class="small text-muted">{{ post.created_at.strftime('%d.%m.%Y %H:%M') }}</p>
+            </div>
+        </div>
+        {% else %}
+        <p>У пользователя пока нет постов.</p>
+        {% endfor %}
+
+        <hr class="border-purple">
+        <h4>Комментарии на стене профиля</h4>
+        {% for comment in profile_comments %}
+        <div class="mb-2">
+            <strong class="text-purple">{{ comment.comment_author.username }}</strong>: {{ comment.text }} 
+            <small class="text-muted">{{ comment.created_at.strftime('%d.%m.%Y %H:%M') }}</small>
+        </div>
+        {% else %}
+        <p>Нет комментариев.</p>
+        {% endfor %}
+
+        {% if current_user.is_authenticated and current_user.id != profile_user.id %}
+        <form action="{{ url_for('profile_comment', profile_user_id=profile_user.id) }}" method="post" class="mt-3">
+            <div class="input-group">
+                <input type="text" name="text" class="form-control bg-black text-light" placeholder="Оставить комментарий..." required>
+                <button type="submit" class="btn btn-purple">Отправить</button>
+            </div>
+        </form>
+        {% endif %}
+    </div>
+</div>
+
+<script>
+    // Profile like/dislike
+    document.querySelectorAll('.profile-like').forEach(btn => {
+        btn.addEventListener('click', function(e) {
+            e.preventDefault();
+            let userId = this.dataset.userId;
+            let isLike = this.dataset.like === 'true';
+            fetch(`/profile/${userId}/like`, {
+                method: 'POST',
+                headers: {'Content-Type': 'application/x-www-form-urlencoded'},
+                body: `is_like=${isLike}`
+            })
+            .then(res => res.json())
+            .then(data => {
+                location.reload();
+            });
+        });
+    });
+</script>
+{% endblock %}

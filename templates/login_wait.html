@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-6">
+        <div class="card bg-black border-purple">
+            <div class="card-header text-purple">Ожидание подтверждения</div>
+            <div class="card-body text-center">
+                <p>Мы отправили запрос в Telegram пользователю <strong>{{ username }}</strong>.</p>
+                <p>Подтвердите вход в приложении.</p>
+                <div class="spinner-border text-purple" role="status"></div>
+                <div id="login-result" class="mt-3"></div>
+            </div>
+        </div>
+    </div>
+</div>
+<script>
+    const code = '{{ code }}';
+    const interval = setInterval(() => {
+        fetch('/check_login/' + code)
+            .then(res => res.json())
+            .then(data => {
+                if (data.status === 'confirmed') {
+                    clearInterval(interval);
+                    document.getElementById('login-result').innerHTML = '<div class="alert alert-success">Вход выполнен! Перенаправление...</div>';
+                    window.location.href = '/';
+                }
+            });
+    }, 2000);
+</script>
+{% endblock %}

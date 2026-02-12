@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-8">
+        <div class="card bg-black border-purple">
+            <div class="card-header text-purple">Редактирование профиля</div>
+            <div class="card-body">
+                <form method="post" enctype="multipart/form-data">
+                    <div class="mb-3">
+                        <label for="avatar" class="form-label">Аватар</label>
+                        <input class="form-control bg-dark text-light" type="file" name="avatar" id="avatar">
+                        <small class="text-muted">Оставьте пустым, чтобы не менять</small>
+                    </div>
+                    <div class="mb-3">
+                        <label for="bio" class="form-label">О себе</label>
+                        <textarea name="bio" id="bio" rows="3" class="form-control bg-dark text-light">{{ current_user.bio }}</textarea>
+                    </div>
+                    <div class="mb-3">
+                        <label for="profile_post" class="form-label">Закреплённый пост</label>
+                        <textarea name="profile_post" id="profile_post" rows="3" class="form-control bg-dark text-light">{{ current_user.profile_post }}</textarea>
+                    </div>
+                    <button type="submit" class="btn btn-purple">Сохранить</button>
+                    <a href="{{ url_for('profile', username=current_user.username) }}" class="btn btn-secondary">Отмена</a>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,84 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h1>Лента форума</h1>
+    {% if current_user.is_authenticated %}
+    <button type="button" class="btn btn-purple" data-bs-toggle="modal" data-bs-target="#postModal">
+        Свой пост
+    </button>
+    {% endif %}
+</div>
+
+{% for post in posts.items %}
+<div class="card bg-black text-light mb-4 border-purple">
+    <div class="card-body">
+        <h5 class="card-title">{{ post.title }}</h5>
+        <h6 class="card-subtitle mb-2 text-muted">{{ post.description }}</h6>
+        <p class="card-text">{{ post.text }}</p>
+        {% if post.file_url %}
+            {% if post.file_url.endswith(('.mp4', '.avi', '.mov')) %}
+                <video src="{{ post.file_url }}" controls class="img-fluid"></video>
+            {% elif post.file_url.endswith(('.mp3', '.wav')) %}
+                <audio src="{{ post.file_url }}" controls></audio>
+            {% elif post.file_url.endswith(('.jpg', '.jpeg', '.png', '.gif')) %}
+                <img src="{{ post.file_url }}" class="img-fluid" alt="attachment">
+            {% else %}
+                <a href="{{ post.file_url }}" class="btn btn-sm btn-outline-light" target="_blank">Скачать вложение</a>
+            {% endif %}
+        {% endif %}
+        <p class="mt-2 small">Автор: <a href="{{ url_for('profile', username=post.author.username) }}" class="text-purple">{{ post.author.username }}</a> | {{ post.created_at.strftime('%d.%m.%Y %H:%M') }}</p>
+    </div>
+    <div class="card-footer d-flex justify-content-around">
+        <button class="btn btn-sm btn-outline-purple like-btn" data-post-id="{{ post.id }}">
+            ❤️ <span id="likes-{{ post.id }}">{{ post.likes|length }}</span>
+        </button>
+        <form action="{{ url_for('repost', post_id=post.id) }}" method="post" style="display:inline;">
+            <button type="submit" class="btn btn-sm btn-outline-purple">🔁 Переслать</button>
+        </form>
+        <button class="btn btn-sm btn-outline-purple" data-bs-toggle="collapse" data-bs-target="#comments-{{ post.id }}">💬 Комментарии</button>
+    </div>
+    <div class="collapse" id="comments-{{ post.id }}">
+        <div class="card-footer bg-dark">
+            {% for comment in post.comments %}
+            <div class="mb-2">
+                <strong class="text-purple">{{ comment.user.username }}</strong>: {{ comment.text }} <small class="text-muted">{{ comment.created_at.strftime('%H:%M') }}</small>
+            </div>
+            {% endfor %}
+            {% if current_user.is_authenticated %}
+            <form action="{{ url_for('add_comment', post_id=post.id) }}" method="post" class="mt-2">
+                <div class="input-group">
+                    <input type="text" name="text" class="form-control form-control-sm bg-black text-light" placeholder="Ваш комментарий" required>
+                    <button type="submit" class="btn btn-sm btn-purple">Отправить</button>
+                </div>
+            </form>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% else %}
+<p>Пока нет постов. Будьте первым!</p>
+{% endfor %}
+
+<!-- Пагинация -->
+<nav aria-label="Page navigation">
+    <ul class="pagination justify-content-center">
+        {% if posts.has_prev %}
+        <li class="page-item"><a class="page-link bg-black text-purple" href="{{ url_for('index', page=posts.prev_num) }}">Предыдущая</a></li>
+        {% endif %}
+        {% for page_num in posts.iter_pages(left_edge=1, right_edge=1, left_current=1, right_current=2) %}
+            {% if page_num %}
+                {% if page_num == posts.page %}
+                <li class="page-item active"><span class="page-link bg-purple border-purple">{{ page_num }}</span></li>
+                {% else %}
+                <li class="page-item"><a class="page-link bg-black text-purple" href="{{ url_for('index', page=page_num) }}">{{ page_num }}</a></li>
+                {% endif %}
+            {% else %}
+                <li class="page-item disabled"><span class="page-link">…</span></li>
+            {% endif %}
+        {% endfor %}
+        {% if posts.has_next %}
+        <li class="page-item"><a class="page-link bg-black text-purple" href="{{ url_for('index', page=posts.next_num) }}">Следующая</a></li>
+        {% endif %}
+    </ul>
+</nav>
+{% endblock %}

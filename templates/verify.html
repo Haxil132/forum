@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-8">
+        <div class="card bg-black border-purple">
+            <div class="card-header text-purple">Подтверждение через Telegram</div>
+            <div class="card-body">
+                <p>1. Отправьте боту команду: <code class="bg-dark p-1">/{{ user.registration_code }}</code></p>
+                <p>2. Бот ответит 7-значным кодом.</p>
+                <form method="post">
+                    <div class="mb-3">
+                        <label for="code" class="form-label">Введите полученный код</label>
+                        <input type="text" class="form-control bg-dark text-light" id="code" name="code" required>
+                    </div>
+                    <button type="submit" class="btn btn-purple">Подтвердить</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,101 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="row">
+    <div class="col-md-4 mb-4">
+        <div class="card bg-black border-purple">
+            <div class="card-header text-purple">Чаты</div>
+            <div class="list-group list-group-flush bg-dark">
+                <a href="{{ url_for('chat', username=other.username) }}" class="list-group-item list-group-item-action bg-dark text-light border-purple active">
+                    <img src="{{ other.avatar }}" class="rounded-circle me-2" width="30" height="30">
+                    {{ other.username }}
+                </a>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-8">
+        <div class="card bg-black border-purple">
+            <div class="card-header text-purple d-flex align-items-center">
+                <img src="{{ other.avatar }}" class="rounded-circle me-2" width="30" height="30">
+                {{ other.username }}
+            </div>
+            <div class="card-body" id="message-box" style="height: 400px; overflow-y: scroll;">
+                {% for msg in messages %}
+                <div class="mb-2 {% if msg.sender_id == current_user.id %}text-end{% endif %}">
+                    <div class="d-inline-block p-2 rounded {% if msg.sender_id == current_user.id %}bg-purple text-white{% else %}bg-secondary text-white{% endif %}">
+                        {% if msg.text %}{{ msg.text }}{% endif %}
+                        {% if msg.file_url %}
+                            {% if msg.file_url.endswith(('.jpg', '.jpeg', '.png', '.gif')) %}
+                                <img src="{{ msg.file_url }}" class="img-fluid mt-1" style="max-width: 200px;">
+                            {% else %}
+                                <a href="{{ msg.file_url }}" target="_blank" class="text-white">📎 Вложение</a>
+                            {% endif %}
+                        {% endif %}
+                    </div>
+                    <div class="small text-muted">{{ msg.timestamp.strftime('%H:%M') }}</div>
+                </div>
+                {% endfor %}
+            </div>
+            <div class="card-footer">
+                <form id="send-message-form" enctype="multipart/form-data">
+                    <div class="input-group">
+                        <input type="text" name="text" class="form-control bg-dark text-light" placeholder="Сообщение...">
+                        <input type="file" name="file" class="form-control bg-dark text-light" style="max-width: 120px;">
+                        <input type="hidden" name="receiver_id" value="{{ other.id }}">
+                        <button type="submit" class="btn btn-purple">Отправить</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    const receiverId = {{ other.id }};
+    const messageBox = document.getElementById('message-box');
+    function loadMessages(after = null) {
+        let url = `/get_messages/${receiverId}`;
+        if (after) url += '?after=' + after;
+        fetch(url)
+            .then(res => res.json())
+            .then(messages => {
+                messages.forEach(msg => {
+                    if (!document.getElementById(`msg-${msg.id}`)) {
+                        const div = document.createElement('div');
+                        div.id = `msg-${msg.id}`;
+                        div.className = `mb-2 ${msg.is_me ? 'text-end' : ''}`;
+                        div.innerHTML = `
+                            <div class="d-inline-block p-2 rounded ${msg.is_me ? 'bg-purple text-white' : 'bg-secondary text-white'}">
+                                ${msg.text ? msg.text : ''}
+                                ${msg.file_url ? (msg.file_url.match(/\.(jpg|jpeg|png|gif)$/i) ? `<img src="${msg.file_url}" class="img-fluid mt-1" style="max-width:200px;">` : `<a href="${msg.file_url}" target="_blank" class="text-white">📎 Вложение</a>`) : ''}
+                            </div>
+                            <div class="small text-muted">${new Date(msg.timestamp).toLocaleTimeString('ru-RU', {hour: '2-digit', minute:'2-digit'})}</div>
+                        `;
+                        messageBox.appendChild(div);
+                    }
+                });
+                messageBox.scrollTop = messageBox.scrollHeight;
+            });
+    }
+
+    setInterval(() => {
+        let lastMsg = messageBox.lastElementChild;
+        let after = lastMsg ? lastMsg.id.replace('msg-', '') : null;
+        loadMessages(after);
+    }, 2000);
+
+    document.getElementById('send-message-form').addEventListener('submit', function(e) {
+        e.preventDefault();
+        let formData = new FormData(this);
+        fetch('/send_message', { method: 'POST', body: formData })
+            .then(res => res.json())
+            .then(data => {
+                if (data.status === 'ok') {
+                    this.reset();
+                    loadMessages();
+                }
+            });
+    });
+
+    loadMessages();
+</script>
+{% endblock %}
